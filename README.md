@@ -57,7 +57,7 @@ Ecommerce-Business-SQL/
 │   ├── olist_products_dataset.csv
 │   ├── olist_sellers_dataset.csv
 │   ├── product_category_name_translation.csv
-│   └── olist_geolocation_dataset.csv
+│   └── olist_geolocation_dataset.csv.gz
 │
 ├── SQL/
 │   ├── 01_schema.sql
