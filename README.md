@@ -156,14 +156,25 @@ Automated checks live in **`SQL/03_tests.sql`** (Tests 1–4) and **`SQL/05_view
 
 ## 8. Key Findings
 
-- **Revenue & Orders:** **R$13.59 M** in item revenue (+**R$2.25 M** freight) across **99,441 orders**, with an **AOV of R$138** (median **R$87**).
-- **Growth & Seasonality:** Monthly orders grew from **800 (Jan 2017)** to **~7,000 (2018)**, with Jan–Aug revenue up **2.4× YoY**. Peak month was **Nov 2017 (Black Friday)** with **7,544 orders**.
-- **Top Categories:** *Health & beauty*, *watches & gifts*, and *bed-bath-table* lead at **R$1.0–1.3 M** each.
-- **Geography:** **SP** drives **38%** of revenue; **SP + RJ + MG** account for **63%** combined.
-- **Retention Gap:** Only **3.1%** of the **96,096 unique customers** placed a second order.
-- **Payments:** Credit card **74%** (avg **3.5 installments**), boleto **19%**, voucher **5.6%**, and debit **1.5%**.
-- **Logistics & Satisfaction:** Average delivery is **12.1 days** (**6.8% late**), ranging from **8.3 days in SP** to **26–29 days** in northern states. Overall average review is **4.09** (58% 5-star, **11.5% 1-star**), while late orders average **2.27 stars** with **62%** receiving 1–2 stars.
-- **Seller Concentration:** The top 10% of sellers generate **67.5%** of total revenue. Canceled + unavailable orders represent **1.2%** of orders.
+- **Clean Dataset & Row Counts:** The MySQL database (`olist_ecommerce`) contains **99,441 orders**, **112,650 order items**, **103,886 payments**, **98,673 deduplicated reviews** (down from 99,224 raw rows using `ROW_NUMBER()`), **32,951 products** (610 missing categories mapped to `unknown`), **3,095 sellers**, and **99,441 order-level customer IDs** representing **96,096 unique people** (`customer_unique_id`). Geolocation was aggregated from **1,000,163** raw rows to **~19,015** unique zip prefixes (`geo_zip`) to prevent join fan-out.
+- **Revenue & Order Value:** Total item revenue reached **R$13.59 M**, plus **R$2.25 M** in freight value, across **99,441 orders**. Average order value (**AOV**) is **R$138**, with a median of **R$87**.
+- **Time Range & Growth Trend:** Orders span **24 active months** (September 2016 – October 2018). Monthly orders grew from **~800** (Jan 2017) to **~7,000** (2018), with Jan–Aug revenue increasing **2.4× year-over-year**. Peak volume occurred in **November 2017 (Black Friday)** with **7,544 orders** (~1.5× a normal month).
+- **Top Categories:** The three leading categories by revenue are **`health_beauty`**, **`watches_gifts`**, and **`bed_bath_table`**, each generating roughly **R$1.0–1.3 M**.
+- **Geographic Concentration:** Across all **27 Brazilian states**, São Paulo (**SP**) alone drives **38%** of total revenue; **SP + RJ + MG** combined account for **63%** of all revenue.
+- **Customer Retention, Cohorts & RFM:** Only **3.1%** of the **96,096** unique customers placed a second order (~97% are one-time buyers). The cohort analysis produced **189 cohort-month activity records** (up to 12 months post-purchase), and `NTILE(5)` RFM scoring classified customers into **5 segments** (`Champions`, `Loyal Customers`, `New / Recent Buyers`, `At Risk`, and `Hibernating / One-Time`).
+- **Payment Behaviour:** Credit cards dominate payment volume across **5 payment types**, followed by boleto, voucher, and debit card:
+
+| Payment Type | Revenue / Share | Avg. Installments |
+| :--- | ---: | ---: |
+| `credit_card` | **74.0%** | **3.5** |
+| `boleto` | **19.0%** | — |
+| `voucher` | **5.6%** | — |
+| `debit_card` | **1.5%** | — |
+
+- **Logistics & Delivery Performance:** Across **27 states** and **23 delivered months**, average delivery takes **12.1 days**, with **6.8%** of delivered orders arriving late. Delivery times vary widely by region, averaging **8.3 days** in **SP** versus **26–29 days** in northern states (e.g., **RR ~29 days**).
+- **Review Scores & Delivery Impact:** Overall average review score is **4.09** (**58%** are 5-star; **11.5%** are 1-star). Late deliveries heavily penalize ratings, averaging **2.27 stars** (with **62%** receiving 1–2 stars) compared to **4.29 stars** for on-time orders.
+- **Seller Concentration & Risk List:** The **top 10% of sellers** generate **67.5%** of total revenue. **6 sellers** met the high-risk threshold (`avg_review < 3.00` and `> 50 orders`), while canceled and unavailable orders make up **1.2%** of all orders (**775** orders have no line items).
+- **Data Integrity & Reusable Objects:** Orphan checks returned **0** unmapped records across `order_items`, `order_payments`, and `order_reviews`. Comparing `SUM(payment_value)` vs. `SUM(price + freight_value)` flagged **249 of 98,665** orders with discrepancies > R$1 (driven by installment interest and vouchers). Tests 5 and 6 execute at the end of `05_views_functions.sql` after creating `VIEW order_summary` and `PROCEDURE seller_scorecard`, reconciling to **99,441 rows** and **R$13.59 M** in item revenue.
 
 
 ## 9. Recommendations
